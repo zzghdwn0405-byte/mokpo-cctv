@@ -618,6 +618,22 @@
       return e;
     }
 
+    // 응답이 없을 때 화면이 "불러오는 중"에 멈춰 있지 않도록 20초 제한
+    async function fetchJsonWithTimeout(url, ms) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms || 20000);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+      } catch (e) {
+        if (e && (e.name === "AbortError" || e.code === 20)) throw new Error("ITS 서버 응답 없음(20초)");
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     // 목포시 교통정보센터 시내 교차로 9곳 (UTIC 공식 채널 확인 기준)
     const MOKPO_CITY_CAMS = [
       { id: "city-1", displayName: "도청입구사거리", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0080.stream/playlist.m3u8", lat: 34.809965, lon: 126.432798 },
@@ -699,9 +715,7 @@
         `&minX=${box.minX}&maxX=${box.maxX}&minY=${box.minY}&maxY=${box.maxY}&getType=json`;
 
       quotaBump();
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
+      const data = await fetchJsonWithTimeout(url, 20000);
       const raw = (data && data.response && Array.isArray(data.response.data)) ? data.response.data : [];
 
       const seenUrl = new Set();
@@ -780,7 +794,13 @@
           openKeyModal(true);
           return;
         }
-        status.textContent = `불러오기 실패 (${err.message}) — 시내 탭은 바로 시청 가능합니다.`;
+        const msg = `불러오기 실패 (${err.message}) — 시내 교차로는 위 탭에서 바로 시청됩니다.`;
+        status.textContent = msg;
+        if (currentTab === "all") {
+          renderFiltered([...MOKPO_CITY_CAMS]);
+        } else if (currentTab !== "city") {
+          renderNotice(err.message);
+        }
       }
     }
 
@@ -791,6 +811,18 @@
       else if (currentTab === "ex") base = allLoadedCams.ex || [];
       else base = [...MOKPO_CITY_CAMS, ...(allLoadedCams.its || []), ...(allLoadedCams.ex || [])];
       renderFiltered(base);
+    }
+
+    function renderNotice(msg) {
+      const grid = document.getElementById("grid");
+      Object.values(hlsInstances).forEach((h) => { try { h.destroy(); } catch (e) {} });
+      hlsInstances = {};
+      activeCams = [];
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:26px 16px;color:var(--muted);font-size:12.5px;line-height:1.6;">
+        ITS 서버에서 목록을 받지 못했습니다.<br />(${esc(msg)})<br /><br />
+        <button onclick="refreshCurrentTab(true)" style="margin-top:2px;">다시 시도</button>
+        <button onclick="switchTab('city')" style="margin-top:2px;">시내 교차로 보기</button>
+      </div>`;
     }
 
     function renderFiltered(list) {
@@ -967,9 +999,7 @@
       const url = `https://openapi.its.go.kr:9443/eventInfo?apiKey=${encodeURIComponent(API_KEY)}&type=${type}&eventType=all` +
         `&minX=${box.minX}&maxX=${box.maxX}&minY=${box.minY}&maxY=${box.maxY}&getType=json`;
       quotaBump();
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
+      const data = await fetchJsonWithTimeout(url, 20000);
       const body = (data && (data.body || (data.response && data.response.body))) || {};
       const items = (body.items && (body.items.item || body.items)) || (data.response && data.response.data) || [];
       return Array.isArray(items) ? items : (items ? [items] : []);
