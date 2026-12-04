@@ -1,13 +1,16 @@
 /* 목포 전지역 CCTV — 서비스워커
    껍데기(HTML/아이콘/매니페스트)만 캐시하고, 영상·ITS API·hls.js 같은 외부 요청은 그대로 통과시킵니다. */
-const CACHE = "mokpo-cctv-v1";
+const CACHE = "mokpo-cctv-v2";
 const ASSETS = [
   "./",
   "index.html",
   "manifest.json",
   "icon-192.png",
   "icon-512.png",
-  "icon-maskable-512.png"
+  "icon-maskable-512.png",
+  "apple-touch-icon.png",
+  "favicon-32.png",
+  "favicon-16.png"
 ];
 
 self.addEventListener("install", (event) => {
