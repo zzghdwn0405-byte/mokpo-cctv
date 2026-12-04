@@ -1,6 +1,6 @@
 /* 목포 전지역 CCTV — 서비스워커
    껍데기(HTML/아이콘/매니페스트)만 캐시하고, 영상·ITS API·hls.js 같은 외부 요청은 그대로 통과시킵니다. */
-const CACHE = "mokpo-cctv-v2";
+const CACHE = "mokpo-cctv-v3";
 const ASSETS = [
   "./",
   "index.html",
