@@ -555,7 +555,7 @@
         st.textContent = "국도·고속도로를 보려면 키를 한 번만 넣어 주세요.";
       }
       modal.className = "modal-backdrop show";
-      if (!hasKey()) {
+      if (!hasKey() && !auto) {
         setTimeout(() => {
           const inp = document.getElementById("keyInput");
           if (inp) inp.focus();
