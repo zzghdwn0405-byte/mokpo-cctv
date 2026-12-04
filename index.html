@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="목포 CCTV" />
+  <meta name="theme-color" content="#0f1115" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23181c23'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%233b82f6'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23eef2f6'/%3E%3C/svg%3E" />
+  <title>목포 전지역 실시간 CCTV</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c23;
+      --border: #2a313d;
+      --text: #eef2f6;
+      --muted: #98a2b3;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      padding: 10px;
+      padding-bottom: 28px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .title-wrap h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .title-wrap p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #232934;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button:active { opacity: 0.8; }
+    button.hidden { display: none; }
+
+    .key-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .key-chip .state-off { color: #fca5a5; }
+    .key-chip .state-on { color: #86efac; }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .tab-btn {
+      flex: 0 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+      min-width: 0;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      background: #141820;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .event-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+    }
+    .event-banner.orange {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .event-banner.show { display: block; }
+    .event-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .event-item {
+      font-size: 12px;
+      padding: 6px 0;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .event-item:first-child { border-top: none; padding-top: 0; }
+    .event-type {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--err);
+      color: #fff;
+      margin-right: 6px;
+    }
+    .event-type.cor { background: var(--warn); color: #111; }
+    .event-type.wea { background: #38bdf8; color: #111; }
+    .event-type.dis { background: #a855f7; color: #fff; }
+    .event-item .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+    }
+    .grid.cols-1 {
+      grid-template-columns: 1fr;
+    }
+    .grid.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (max-width: 520px) {
+      .grid.cols-2 .cam-head { padding: 6px 8px; }
+      .grid.cols-2 .cam-name { font-size: 11px; }
+      .grid.cols-2 .cam-actions button { padding: 3px 6px; font-size: 10px; }
+    }
+
+    .cam-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .cam-card.expanded {
+      grid-column: 1 / -1;
+    }
+    .cam-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      gap: 6px;
+    }
+    .cam-head .left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex: 0 0 auto;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+    .cam-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #232934;
+      color: var(--muted);
+      flex: 0 0 auto;
+    }
+    .badge.city { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .badge.its { background: rgba(34,197,94,0.2); color: #86efac; }
+    .badge.ex { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+    .cam-actions {
+      display: flex;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .cam-actions button {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      color: var(--muted);
+      font-size: 12px;
+      pointer-events: none;
+      text-align: center;
+      padding: 10px;
+    }
+    .overlay-msg.hidden { display: none; }
+
+    .help-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .help-box strong { color: var(--text); }
+
+    /* --- 인증키 입력 모달 --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 10, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px 14px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+    }
+    .modal h2 {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .modal p.desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+    .modal .key-input {
+      width: 100%;
+      background: #10141b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      outline: none;
+    }
+    .modal .key-input:focus { border-color: var(--accent); }
+    .modal .key-status {
+      font-size: 11px;
+      margin-top: 8px;
+      min-height: 15px;
+      color: var(--muted);
+    }
+    .modal .key-status.ok { color: #86efac; }
+    .modal .key-status.err { color: #fca5a5; }
+    .modal .modal-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .modal .modal-actions button { flex: 1 1 auto; padding: 9px 10px; font-size: 12px; }
+    .modal .tiny-note {
+      font-size: 10.5px;
+      color: #7c8798;
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+    .modal .tiny-note a { color: #93c5fd; }
+    .modal .saved-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #10141b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .modal .saved-row .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.5px;
+    }
+    .modal .danger { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>📹 목포 전지역 실시간 CCTV</h1>
+      <p id="subTitle">시내 교차로 9곳(무제한) + 목포·무안 국도·고속도로</p>
+    </div>
+    <div class="controls">
+      <button class="primary" onclick="refreshCurrentTab(true)">새로고침</button>
+      <button id="colBtn" onclick="toggleCols()">보기: 자동</button>
+      <button id="autoBtn" onclick="toggleAuto()">자동 재연결: ON</button>
+      <button id="soundBtn" onclick="toggleSound()">알림음: ON</button>
+      <button id="installBtn" class="hidden" onclick="installApp()">앱 설치</button>
+      <button id="keyBtn" class="key-chip" onclick="openKeyModal(false)">
+        <span>🔑</span><span id="keyBtnLabel" class="state-off">키 설정</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="city" onclick="switchTab('city')">🏙️ 시내 교차로 (9)</button>
+    <button class="tab-btn" data-tab="its" onclick="switchTab('its')">🛣️ 국도 (목포·무안)</button>
+    <button class="tab-btn" data-tab="ex" onclick="switchTab('ex')">🚗 고속도로 (서해안·남해)</button>
+    <button class="tab-btn" data-tab="all" onclick="switchTab('all')">📡 전체 보기</button>
+  </div>
+
+  <div class="filter-bar">
+    <input class="search-input" id="searchInput" type="search" placeholder="지점명 검색 (예: 도청, 목포대교, 용해, 죽림, 국도1호선)" oninput="applyFilter()" />
+    <button onclick="checkEventsNow()">돌발확인</button>
+  </div>
+
+  <div class="status-bar">
+    <span id="statusText">시내 교차로 9곳 연결 중...</span>
+    <span id="eventStatus">돌발상황 대기</span>
+  </div>
+
+  <div class="event-banner" id="eventBanner">
+    <div class="event-head">
+      <span id="eventBannerTitle">🚨 돌발상황</span>
+      <span id="eventBannerMeta" style="font-size:11px;color:var(--muted);"></span>
+    </div>
+    <div id="eventList"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="help-box">
+    <strong>사용 안내</strong><br />
+    1) <strong>시내 교차로 9곳</strong>은 목포시 교통정보센터 직결 영상으로 ITS API 호출 한도(월 3,000건)를 쓰지 않고 무제한 시청 가능합니다.<br />
+    2) <strong>국도·고속도로</strong> 탭을 누르면 국가교통정보센터(ITS)에서 목포·무안 권역 카메라를 불러옵니다(10분 캐시 적용). 처음 한 번만 <strong>ITS 인증키</strong>를 입력하면 이 기기에 저장되고, 그 뒤로는 묻지 않습니다.<br />
+    3) 안드로이드 <strong>크롬</strong> 또는 <strong>삼성 인터넷</strong>에서 열면 가장 안정적으로 재생되며, 메뉴에서 <strong>홈 화면에 추가</strong>하면 앱처럼 바로 쓸 수 있습니다.
+  </div>
+
+  <!-- 인증키 모달 -->
+  <div class="modal-backdrop" id="keyModal">
+    <div class="modal">
+      <h2>🔑 ITS 인증키 입력</h2>
+      <p class="desc">
+        국도·고속도로 CCTV와 돌발상황을 불러오려면 국가교통정보센터 인증키가 필요합니다.
+        한 번만 입력하면 이 기기(브라우저)에만 저장되고, 서버로는 전송되지 않습니다.
+      </p>
+
+      <div id="keySavedRow" class="saved-row" style="display:none;">
+        <span>저장된 키 <span class="mono" id="keySavedMask">—</span></span>
+        <button class="danger" onclick="clearKey()">삭제</button>
+      </div>
+
+      <div id="keyInputWrap">
+        <input id="keyInput" class="key-input" type="text" inputmode="text" autocomplete="off"
+               autocapitalize="off" spellcheck="false" placeholder="인증키 32자리 붙여넣기" />
+        <div class="key-status" id="keyStatus"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="primary" onclick="saveKeyFromInput()">저장</button>
+        <button onclick="openKeyModalFresh()">새 키 입력</button>
+        <button onclick="closeKeyModal()">닫기</button>
+      </div>
+
+      <div class="tiny-note">
+        인증키는 국가교통정보센터 <a href="https://openapi.its.go.kr" target="_blank" rel="noopener">openapi.its.go.kr</a>에서 발급받은 값을 그대로 붙여넣으면 됩니다.
+        시내 교차로 9곳은 키 없이도 그대로 볼 수 있습니다.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==== ITS 인증키는 저장소에 넣지 않습니다. 이 기기 localStorage에만 보관합니다. ====
+    const KEY_STORE = "mokpoItsApiKey";
+    const EVENT_MONTHLY_LIMIT = 3000;
+    const EVENT_INTERVAL_MS = 2 * 60 * 1000;
+
+    let API_KEY = "";
+
+    function loadStoredKey() {
+      try {
+        const v = (localStorage.getItem(KEY_STORE) || "").trim();
+        return v;
+      } catch (e) { return ""; }
+    }
+
+    function maskKey(k) {
+      if (!k) return "—";
+      if (k.length <= 8) return k.slice(0, 2) + "…";
+      return k.slice(0, 4) + "…" + k.slice(-4);
+    }
+
+    // URL 해시(#key=...) 또는 쿼리(?key=...)로 넘어온 키를 저장하고 주소창에서 지웁니다.
+    function consumeKeyFromUrl() {
+      let candidate = "";
+      try {
+        const h = location.hash || "";
+        if (h.indexOf("key=") >= 0) {
+          candidate = decodeURIComponent(h.replace(/^#/, "").split("key=")[1].split("&")[0] || "").trim();
+        }
+        if (!candidate && location.search.indexOf("key=") >= 0) {
+          candidate = (new URLSearchParams(location.search).get("key") || "").trim();
+        }
+      } catch (e) { return false; }
+      if (!candidate) return false;
+      API_KEY = candidate;
+      try { localStorage.setItem(KEY_STORE, candidate); } catch (e) {}
+      try {
+        history.replaceState(null, "", location.pathname + location.search.replace(/([?&])key=[^&]*/, "$1").replace(/[?&]$/, ""));
+      } catch (e) {
+        try { location.hash = ""; } catch (e2) {}
+      }
+      return true;
+    }
+
+    function hasKey() { return !!API_KEY; }
+
+    function refreshKeyUi() {
+      const btnLabel = document.getElementById("keyBtnLabel");
+      if (!btnLabel) return;
+      if (hasKey()) {
+        btnLabel.textContent = "키 " + maskKey(API_KEY);
+        btnLabel.className = "state-on";
+      } else {
+        btnLabel.textContent = "키 설정";
+        btnLabel.className = "state-off";
+      }
+      const savedRow = document.getElementById("keySavedRow");
+      const savedMask = document.getElementById("keySavedMask");
+      const inputWrap = document.getElementById("keyInputWrap");
+      if (hasKey()) {
+        if (savedRow) savedRow.style.display = "flex";
+        if (savedMask) savedMask.textContent = maskKey(API_KEY);
+        if (inputWrap) inputWrap.style.display = "none";
+      } else {
+        if (savedRow) savedRow.style.display = "none";
+        if (inputWrap) inputWrap.style.display = "block";
+      }
+    }
+
+    function openKeyModal(auto) {
+      refreshKeyUi();
+      const modal = document.getElementById("keyModal");
+      if (!modal) return;
+      const st = document.getElementById("keyStatus");
+      if (st && auto) {
+        st.className = "key-status";
+        st.textContent = "국도·고속도로를 보려면 키를 한 번만 넣어 주세요.";
+      }
+      modal.className = "modal-backdrop show";
+      if (!hasKey()) {
+        setTimeout(() => {
+          const inp = document.getElementById("keyInput");
+          if (inp) inp.focus();
+        }, 120);
+      }
+    }
+
+    function openKeyModalFresh() {
+      const inputWrap = document.getElementById("keyInputWrap");
+      if (inputWrap) inputWrap.style.display = "block";
+      const inp = document.getElementById("keyInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+      const st = document.getElementById("keyStatus");
+      if (st) { st.className = "key-status"; st.textContent = ""; }
+    }
+
+    function closeKeyModal() {
+      const modal = document.getElementById("keyModal");
+      if (modal) modal.className = "modal-backdrop";
+    }
+
+    function saveKeyFromInput() {
+      const inp = document.getElementById("keyInput");
+      const st = document.getElementById("keyStatus");
+      const v = (inp && inp.value ? inp.value : "").trim().replace(/\s+/g, "");
+      if (!v) {
+        if (st) { st.className = "key-status err"; st.textContent = "키를 입력해 주세요."; }
+        return;
+      }
+      if (v.length < 20) {
+        if (st) { st.className = "key-status err"; st.textContent = "키가 너무 짧습니다. 32자리 인증키를 다시 확인해 주세요."; }
+        return;
+      }
+      API_KEY = v;
+      try { localStorage.setItem(KEY_STORE, v); } catch (e) {}
+      if (st) { st.className = "key-status ok"; st.textContent = "저장했습니다. 국도·고속도로 탭을 눌러 확인하세요."; }
+      refreshKeyUi();
+      if (inp) inp.value = "";
+      setTimeout(() => {
+        closeKeyModal();
+        if (currentTab !== "city") refreshCurrentTab(true);
+      }, 700);
+    }
+
+    function clearKey() {
+      API_KEY = "";
+      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      allLoadedCams.its = null;
+      allLoadedCams.ex = null;
+      lastItsFetchAt.its = 0;
+      lastItsFetchAt.ex = 0;
+      refreshKeyUi();
+      openKeyModalFresh();
+      if (currentTab !== "city") refreshCurrentTab(true);
+    }
+
+    function keyMissingError() {
+      const e = new Error("ITS 인증키 필요");
+      e.code = "NO_KEY";
+      return e;
+    }
+
+    // 목포시 교통정보센터 시내 교차로 9곳 (UTIC 공식 채널 확인 기준)
+    const MOKPO_CITY_CAMS = [
+      { id: "city-1", displayName: "도청입구사거리", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0080.stream/playlist.m3u8", lat: 34.809965, lon: 126.432798 },
+      { id: "city-2", displayName: "만남의폭포사거리", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0090.stream/playlist.m3u8", lat: 34.803259, lon: 126.43858 },
+      { id: "city-3", displayName: "용해사거리", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0070.stream/playlist.m3u8", lat: 34.798564, lon: 126.409061 },
+      { id: "city-4", displayName: "목포대교입구", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0050.stream/playlist.m3u8", lat: 34.803631, lon: 126.366719 },
+      { id: "city-5", displayName: "연산동교차로인근", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0040.stream/playlist.m3u8", lat: 34.813865, lon: 126.379666 },
+      { id: "city-6", displayName: "구)연동건널목사거리", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0020.stream/playlist.m3u8", lat: 34.798737, lon: 126.389306 },
+      { id: "city-7", displayName: "동명한의원인근", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0010.stream/playlist.m3u8", lat: 34.8034, lon: 126.4199 },
+      { id: "city-8", displayName: "윤송웨딩홀인근", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0030.stream/playlist.m3u8", lat: 34.798998, lon: 126.429372 },
+      { id: "city-9", displayName: "신항교차로인근", source: "city", badge: "시내", cctvurl: "https://itslive.mokpo.go.kr/live/WCAM0060.stream/playlist.m3u8", lat: 34.759453, lon: 126.358919 }
+    ];
+
+    // 목포·무안 권역 좌표 범위
+    const BBOX_ITS = { minX: 126.30, maxX: 126.55, minY: 34.73, maxY: 34.92 };
+    const BBOX_EX  = { minX: 126.35, maxX: 126.62, minY: 34.76, maxY: 35.03 };
+
+    let currentTab = "city";
+    let colMode = "auto"; // auto | 1 | 2
+    let autoReconnect = true;
+    let soundOn = true;
+    let hlsInstances = {};
+    let activeCams = [];
+    let allLoadedCams = {
+      city: MOKPO_CITY_CAMS,
+      its: null,
+      ex: null
+    };
+    let lastItsFetchAt = { its: 0, ex: 0 };
+
+    let eventTimer = null;
+    let eventBusy = false;
+    let seenEventKeys = null;
+
+    const EVENT_TYPE_KO = { acc: "교통사고", cor: "공사", wea: "기상", dis: "재난", ete: "기타돌발", etc: "기타" };
+    const EVENT_TYPE_CLASS = { "교통사고": "", "공사": "cor", "기상": "wea", "재난": "dis" };
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
+
+    function cleanName(raw) {
+      return (raw || "").replace(/^\d+\.\s*/, "").trim();
+    }
+
+    function lsGet(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : JSON.parse(v);
+      } catch (e) { return fallback; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+
+    function quotaNow() {
+      const ym = new Date().toISOString().slice(0, 7);
+      const q = lsGet("mokpoItsQuota", null);
+      if (!q || q.ym !== ym) return { ym, n: 0 };
+      return q;
+    }
+    function quotaBump() {
+      const q = quotaNow();
+      q.n += 1;
+      lsSet("mokpoItsQuota", q);
+      return q;
+    }
+
+    async function fetchItsCams(type, force) {
+      if (!hasKey()) throw keyMissingError();
+      const now = Date.now();
+      if (!force && allLoadedCams[type] && (now - lastItsFetchAt[type] < 9 * 60 * 1000)) {
+        return allLoadedCams[type];
+      }
+      const box = type === "ex" ? BBOX_EX : BBOX_ITS;
+      const url = `https://openapi.its.go.kr:9443/cctvInfo?apiKey=${encodeURIComponent(API_KEY)}&type=${type}&cctvType=4` +
+        `&minX=${box.minX}&maxX=${box.maxX}&minY=${box.minY}&maxY=${box.maxY}&getType=json`;
+
+      quotaBump();
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const raw = (data && data.response && Array.isArray(data.response.data)) ? data.response.data : [];
+
+      const seenUrl = new Set();
+      const cleaned = raw.filter((c) => {
+        if (!c.cctvurl || seenUrl.has(c.cctvurl)) return false;
+        seenUrl.add(c.cctvurl);
+        return true;
+      }).map((c, idx) => ({
+        id: `${type}-${idx}`,
+        displayName: cleanName(c.cctvname),
+        source: type,
+        badge: type === "ex" ? "고속도로" : "국도",
+        cctvurl: c.cctvurl,
+        lat: parseFloat(c.coordy) || 0,
+        lon: parseFloat(c.coordx) || 0
+      })).sort((a, b) => a.lat - b.lat);
+
+      allLoadedCams[type] = cleaned;
+      lastItsFetchAt[type] = now;
+      return cleaned;
+    }
+
+    async function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      await refreshCurrentTab(false);
+    }
+
+    async function refreshCurrentTab(force) {
+      const status = document.getElementById("statusText");
+      try {
+        let list = [];
+        if (currentTab === "city") {
+          list = MOKPO_CITY_CAMS;
+          status.textContent = `시내 교차로 ${list.length}곳 재생 중 (API 소모 없음)`;
+        } else if (currentTab === "its") {
+          if (!hasKey()) {
+            status.textContent = "국도 CCTV는 ITS 인증키가 필요합니다 — 🔑 키 설정을 눌러 주세요.";
+            openKeyModal(true);
+            return;
+          }
+          status.textContent = "목포·무안 국도 CCTV 불러오는 중...";
+          list = await fetchItsCams("its", force);
+          status.textContent = `국도 ${list.length}곳 연결됨`;
+        } else if (currentTab === "ex") {
+          if (!hasKey()) {
+            status.textContent = "고속도로 CCTV는 ITS 인증키가 필요합니다 — 🔑 키 설정을 눌러 주세요.";
+            openKeyModal(true);
+            return;
+          }
+          status.textContent = "서해안·남해 고속도로 CCTV 불러오는 중...";
+          list = await fetchItsCams("ex", force);
+          status.textContent = `고속도로 ${list.length}곳 연결됨`;
+        } else if (currentTab === "all") {
+          if (!hasKey()) {
+            list = [...MOKPO_CITY_CAMS];
+            status.textContent = `시내 ${list.length}곳 표시 중 — 국도·고속도로는 ITS 인증키가 필요합니다`;
+            renderFiltered(list);
+            openKeyModal(true);
+            return;
+          }
+          status.textContent = "시내 + 국도 + 고속도로 전체 불러오는 중...";
+          const [itsList, exList] = await Promise.all([
+            fetchItsCams("its", force),
+            fetchItsCams("ex", force)
+          ]);
+          list = [...MOKPO_CITY_CAMS, ...itsList, ...exList];
+          status.textContent = `전체 ${list.length}곳 연결됨 (시내 ${MOKPO_CITY_CAMS.length} · 국도 ${itsList.length} · 고속 ${exList.length})`;
+        }
+        renderFiltered(list);
+      } catch (err) {
+        if (err && err.code === "NO_KEY") {
+          status.textContent = "ITS 인증키가 필요합니다 — 🔑 키 설정을 눌러 주세요.";
+          openKeyModal(true);
+          return;
+        }
+        status.textContent = `불러오기 실패 (${err.message}) — 시내 탭은 바로 시청 가능합니다.`;
+      }
+    }
+
+    function applyFilter() {
+      let base = [];
+      if (currentTab === "city") base = MOKPO_CITY_CAMS;
+      else if (currentTab === "its") base = allLoadedCams.its || [];
+      else if (currentTab === "ex") base = allLoadedCams.ex || [];
+      else base = [...MOKPO_CITY_CAMS, ...(allLoadedCams.its || []), ...(allLoadedCams.ex || [])];
+      renderFiltered(base);
+    }
+
+    function renderFiltered(list) {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const filtered = q ? list.filter((c) => c.displayName.toLowerCase().includes(q) || c.badge.includes(q)) : list;
+      renderGrid(filtered);
+    }
+
+    function renderGrid(cams) {
+      const grid = document.getElementById("grid");
+      Object.values(hlsInstances).forEach((h) => { try { h.destroy(); } catch (e) {} });
+      hlsInstances = {};
+      grid.innerHTML = "";
+      activeCams = cams;
+
+      if (!cams.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--muted);font-size:13px;">표시할 CCTV가 없습니다.</div>`;
+        return;
+      }
+
+      cams.forEach((cam, idx) => {
+        const card = document.createElement("div");
+        card.className = "cam-card";
+        card.id = `card-${idx}`;
+        card.innerHTML = `
+          <div class="cam-head">
+            <div class="left">
+              <span class="dot" id="dot-${idx}"></span>
+              <span class="badge ${esc(cam.source)}">${esc(cam.badge)}</span>
+              <span class="cam-name" title="${esc(cam.displayName)}">${esc(cam.displayName)}</span>
+            </div>
+            <div class="cam-actions">
+              <button onclick="toggleExpand(${idx})">크게</button>
+              <button onclick="reloadSingle(${idx})">재연결</button>
+            </div>
+          </div>
+          <div class="video-wrap">
+            <video id="vid-${idx}" autoplay muted playsinline controls></video>
+            <div class="overlay-msg" id="msg-${idx}">불러오는 중...</div>
+          </div>
+        `;
+        grid.appendChild(card);
+        attachStream(idx, cam.cctvurl);
+      });
+    }
+
+    function setCardState(idx, state, text) {
+      const dot = document.getElementById(`dot-${idx}`);
+      const msg = document.getElementById(`msg-${idx}`);
+      if (!dot || !msg) return;
+      dot.className = "dot" + (state === "ok" ? " ok" : state === "err" ? " err" : "");
+      if (state === "ok") {
+        msg.className = "overlay-msg hidden";
+      } else {
+        msg.className = "overlay-msg";
+        msg.textContent = text || "연결 중...";
+      }
+    }
+
+    function attachStream(idx, url) {
+      const video = document.getElementById(`vid-${idx}`);
+      if (!video || !url) return;
+      if (hlsInstances[idx]) {
+        try { hlsInstances[idx].destroy(); } catch (e) {}
+        delete hlsInstances[idx];
+      }
+
+      if (window.Hls && Hls.isSupported()) {
+        const hls = new Hls({
+          lowLatencyMode: true,
+          maxBufferLength: 10,
+          manifestLoadingTimeOut: 12000,
+          levelLoadingTimeOut: 12000,
+          fragLoadingTimeOut: 12000
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => {});
+        });
+        hls.on(Hls.Events.ERROR, (ev, data) => {
+          if (data.fatal) {
+            setCardState(idx, "err", "연결 끊김 · 재시도 중");
+            if (autoReconnect) {
+              setTimeout(() => {
+                if (activeCams[idx]) reloadSingle(idx);
+              }, 3000);
+            }
+          }
+        });
+        hlsInstances[idx] = hls;
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = url;
+        video.play().catch(() => {});
+      } else {
+        setCardState(idx, "err", "브라우저 미지원 (크롬/삼성인터넷 권장)");
+      }
+
+      video.onplaying = () => setCardState(idx, "ok");
+      video.onwaiting = () => setCardState(idx, "warn", "버퍼링 중...");
+      video.onerror = () => setCardState(idx, "err", "영상 오류");
+    }
+
+    async function reloadSingle(idx) {
+      const cam = activeCams[idx];
+      if (!cam) return;
+      setCardState(idx, "warn", "재연결 중...");
+      if (cam.source === "city") {
+        attachStream(idx, cam.cctvurl);
+      } else {
+        if (!hasKey()) { openKeyModal(true); return; }
+        try {
+          const fresh = await fetchItsCams(cam.source, true);
+          const match = fresh.find((f) => f.displayName === cam.displayName);
+          if (match) cam.cctvurl = match.cctvurl;
+        } catch (e) {}
+        attachStream(idx, cam.cctvurl);
+      }
+    }
+
+    function toggleExpand(idx) {
+      const card = document.getElementById(`card-${idx}`);
+      if (card) card.classList.toggle("expanded");
+    }
+
+    function toggleCols() {
+      const grid = document.getElementById("grid");
+      const btn = document.getElementById("colBtn");
+      if (colMode === "auto") {
+        colMode = "1";
+        grid.className = "grid cols-1";
+        btn.textContent = "보기: 1열";
+      } else if (colMode === "1") {
+        colMode = "2";
+        grid.className = "grid cols-2";
+        btn.textContent = "보기: 2열";
+      } else {
+        colMode = "auto";
+        grid.className = "grid";
+        btn.textContent = "보기: 자동";
+      }
+    }
+
+    function toggleAuto() {
+      autoReconnect = !autoReconnect;
+      document.getElementById("autoBtn").textContent = `자동 재연결: ${autoReconnect ? "ON" : "OFF"}`;
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("soundBtn").textContent = `알림음: ${soundOn ? "ON" : "OFF"}`;
+    }
+
+    function beep() {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 250);
+      } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate([180, 100, 180]);
+    }
+
+    async function fetchEventsFor(type) {
+      if (!hasKey()) throw keyMissingError();
+      const box = type === "ex" ? BBOX_EX : BBOX_ITS;
+      const url = `https://openapi.its.go.kr:9443/eventInfo?apiKey=${encodeURIComponent(API_KEY)}&type=${type}&eventType=all` +
+        `&minX=${box.minX}&maxX=${box.maxX}&minY=${box.minY}&maxY=${box.maxY}&getType=json`;
+      quotaBump();
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const body = (data && (data.body || (data.response && data.response.body))) || {};
+      const items = (body.items && (body.items.item || body.items)) || (data.response && data.response.data) || [];
+      return Array.isArray(items) ? items : (items ? [items] : []);
+    }
+
+    async function checkEventsNow() {
+      if (eventBusy) return;
+      if (!hasKey()) {
+        document.getElementById("eventStatus").textContent = "ITS 인증키 필요";
+        openKeyModal(true);
+        return;
+      }
+      const q = quotaNow();
+      if (q.n >= EVENT_MONTHLY_LIMIT - 10) {
+        document.getElementById("eventStatus").textContent = `월 호출 한도 근접 (${q.n}/${EVENT_MONTHLY_LIMIT})`;
+        return;
+      }
+      eventBusy = true;
+      const status = document.getElementById("eventStatus");
+      status.textContent = "돌발상황 확인 중...";
+      try {
+        const [exRaw, itsRaw] = await Promise.all([fetchEventsFor("ex"), fetchEventsFor("its")]);
+        const merged = [...exRaw, ...itsRaw];
+        const map = new Map();
+        merged.forEach((ev) => {
+          if (!ev || typeof ev !== "object") return;
+          const rawType = String(ev.eventType || "").trim();
+          const type = EVENT_TYPE_KO[rawType] || rawType || "돌발";
+          const msg = String(ev.message || "").trim();
+          const road = String(ev.roadName || "").trim();
+          const key = `${type}|${road}|${msg}|${ev.startDate || ""}`;
+          if (!map.has(key)) map.set(key, { key, type, msg, road, dir: ev.roadDrcType || "", lanes: ev.lanesBlocked || "" });
+        });
+        const list = Array.from(map.values());
+        renderEvents(list);
+      } catch (e) {
+        status.textContent = "돌발조회 대기 (시내 탭 시청 영향 없음)";
+      } finally {
+        eventBusy = false;
+      }
+    }
+
+    function renderEvents(list) {
+      const banner = document.getElementById("eventBanner");
+      const status = document.getElementById("eventStatus");
+      const title = document.getElementById("eventBannerTitle");
+      const meta = document.getElementById("eventBannerMeta");
+      const box = document.getElementById("eventList");
+      const now = new Date();
+      const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      if (!list.length) {
+        banner.className = "event-banner";
+        status.textContent = `돌발상황 없음 · ${hm}`;
+        return;
+      }
+
+      const keys = new Set(list.map((e) => e.key));
+      if (seenEventKeys !== null) {
+        const hasNew = list.some((e) => !seenEventKeys.has(e.key));
+        if (hasNew) beep();
+      }
+      seenEventKeys = keys;
+
+      const severe = list.some((e) => e.type === "교통사고" || /통제|차단|사고/.test(e.msg));
+      banner.className = "event-banner show" + (severe ? "" : " orange");
+      title.textContent = `🚨 목포·무안 돌발상황 ${list.length}건`;
+      meta.textContent = `${hm} 기준`;
+      status.textContent = `🚨 돌발 ${list.length}건`;
+
+      box.innerHTML = list.map((e) => {
+        const cls = EVENT_TYPE_CLASS[e.type] || "";
+        const sub = [e.road, e.dir, e.lanes].filter(Boolean).join(" · ");
+        return `<div class="event-item">
+          <div><span class="event-type ${cls}">${esc(e.type)}</span>${esc(e.msg)}</div>
+          ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    // ---- PWA 설치 버튼 ----
+    let deferredInstall = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.className = "";
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstall = null;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.className = "hidden";
+    });
+    function installApp() {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      deferredInstall = null;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.className = "hidden";
+    }
+
+    // ---- 서비스워커 (오프라인 껍데기 캐시) ----
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+
+    // 초기 실행: URL 키 반영 → 시내 9곳 즉시 시작 (API 호출 0건)
+    API_KEY = loadStoredKey();
+    consumeKeyFromUrl();
+    refreshKeyUi();
+    refreshCurrentTab(false).then(() => {
+      if (!hasKey()) {
+        setTimeout(() => openKeyModal(true), 600);
+      }
+    });
+  </script>
+</body>
+</html>
