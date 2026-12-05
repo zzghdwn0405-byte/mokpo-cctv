@@ -147,6 +147,75 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+    .quota-chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #232934;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex: 0 0 auto;
+      font-weight: 700;
+    }
+    .quota-hero {
+      background: #10141b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quota-hero .big { font-size: 22px; font-weight: 800; }
+    .quota-hero .big small { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .quota-hero .left-txt { font-size: 12px; color: var(--ok); font-weight: 700; }
+    .quota-rows {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .quota-rows .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 8px 11px;
+      border-top: 1px solid var(--border);
+    }
+    .quota-rows .row:first-child { border-top: none; }
+    .quota-rows .row b { color: var(--text); }
+    .quota-rows .row span { color: var(--muted); }
+    .quota-fix {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+    .quota-fix label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 6px; line-height: 1.5; }
+    .quota-fix .row2 { display: flex; gap: 6px; }
+    .quota-fix input {
+      flex: 1;
+      min-width: 0;
+      background: #10141b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .quota-fix input:focus { border-color: var(--accent); }
+    .quota-fix button { flex: 0 0 auto; }
+    .no-result {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 30px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
 
     .event-banner {
       display: none;
@@ -426,6 +495,7 @@
   <div class="status-bar">
     <span id="statusText">시내 교차로 9곳 연결 중...</span>
     <span id="eventStatus">돌발상황 대기</span>
+    <button type="button" id="quotaText" class="quota-chip" onclick="openQuotaModal()" title="이번 달 ITS 호출 현황">ITS 호출 0/3,000 (잔여 3,000)</button>
   </div>
 
   <div class="event-banner" id="eventBanner">
@@ -441,8 +511,10 @@
   <div class="help-box">
     <strong>사용 안내</strong><br />
     1) <strong>시내 교차로 9곳</strong>은 목포시 교통정보센터 직결 영상으로 ITS API 호출 한도(월 3,000건)를 쓰지 않고 무제한 시청 가능합니다.<br />
-    2) <strong>국도·고속도로</strong> 탭을 누르면 국가교통정보센터(ITS)에서 목포·무안 권역 카메라를 불러옵니다(10분 캐시 적용). 처음 한 번만 <strong>ITS 인증키</strong>를 입력하면 이 기기에 저장되고, 그 뒤로는 묻지 않습니다.<br />
-    3) 안드로이드 <strong>크롬</strong> 또는 <strong>삼성 인터넷</strong>에서 열면 가장 안정적으로 재생되며, 메뉴에서 <strong>홈 화면에 추가</strong>하면 앱처럼 바로 쓸 수 있습니다.
+    2) <strong>국도·고속도로</strong> 탭을 누르면 국가교통정보센터(ITS)에서 목포·무안 권역 카메라를 불러옵니다(10분 캐시 적용). 그 탭을 처음 열 때만 <strong>ITS 인증키</strong>를 물어보고, 한 번 넣으면 이 기기에 저장되어 그 뒤로는 묻지 않습니다. 시내 교차로만 볼 때는 키가 필요 없습니다.<br />
+    2-1) ITS 목록·돌발 조회는 <strong>월 3,000건</strong> 한도를 함께 쓰며, 화면이 보일 때만 돌발상황을 확인합니다(10분 간격·하루 30회까지). 한도가 차면 목록 조회를 멈추고 시내 교차로만 계속 재생합니다.<br />
+    3) 안드로이드 <strong>크롬</strong> 또는 <strong>삼성 인터넷</strong>에서 열면 가장 안정적으로 재생되며, 메뉴에서 <strong>홈 화면에 추가</strong>하면 앱처럼 바로 쓸 수 있습니다.<br />
+    4) 상단 <strong>ITS 호출 N/3,000 (잔여 M)</strong> 칩을 누르면 이번 달 사용 내역(목록·돌발), 잔여량, its.go.kr 마이페이지 바로가기가 열립니다. 실제 사용량이 다르면 그 자리에서 숫자를 맞출 수 있습니다.
   </div>
 
   <!-- 인증키 모달 -->
@@ -473,19 +545,203 @@
 
       <div class="tiny-note">
         인증키는 국가교통정보센터 <a href="https://openapi.its.go.kr" target="_blank" rel="noopener">openapi.its.go.kr</a>에서 발급받은 값을 그대로 붙여넣으면 됩니다.
-        시내 교차로 9곳은 키 없이도 그대로 볼 수 있습니다.
+        시내 교차로 9곳은 키 없이도 그대로 볼 수 있어, 이 창은 국도·고속도로를 처음 열 때만 뜹니다.
+      </div>
+    </div>
+  </div>
+  <!-- ITS 호출 한도 패널 -->
+  <div class="modal-backdrop" id="quotaModal">
+    <div class="modal">
+      <h2>📊 이번 달 ITS 호출 현황</h2>
+      <p class="desc">
+        국가교통정보센터 오픈API는 이 인증키로 한 달에 3,000건까지 부를 수 있고,
+        별도로 잔여량을 알려 주는 API는 없습니다. 이 앱이 이 기기에서 부른 횟수를 기록해 보여 줍니다.
+      </p>
+
+      <div class="quota-hero">
+        <span class="big"><span id="quotaBig">0</span> <small>/ 3,000건</small></span>
+        <span class="left-txt" id="quotaLeftText">잔여 3,000건</span>
+      </div>
+
+      <div class="quota-rows">
+        <div class="row"><span>CCTV 목록 조회 (국도·고속)</span><b><span id="quotaCctv">0</span>회</b></div>
+        <div class="row"><span>돌발상황 자동·수동 조회</span><b><span id="quotaEvent">0</span>회</b></div>
+        <div class="row" id="quotaAdjRow" style="display:none;"><span>직접 보정</span><b><span id="quotaAdj">0</span>회</b></div>
+        <div class="row"><span>집계 기준</span><b id="quotaMonth">2026년 12월</b></div>
+      </div>
+
+      <div class="quota-fix">
+        <label for="quotaFixInput">its.go.kr 마이페이지에서 본 실제 사용량으로 맞추기<br />(앱 기록과 다를 때만 직접 입력)</label>
+        <div class="row2">
+          <input id="quotaFixInput" type="number" inputmode="numeric" min="0" max="3000" placeholder="예: 812" />
+          <button onclick="applyQuotaFix()">이 숫자로 맞추기</button>
+        </div>
+        <div class="key-status" id="quotaFixStatus"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="primary" onclick="openItsMyPage()">its.go.kr 마이페이지 열기</button>
+        <button onclick="closeQuotaModal()">닫기</button>
+      </div>
+
+      <div class="tiny-note">
+        마이페이지는 <b>국가교통정보센터(its.go.kr) → 로그인 → 마이페이지 → 인증키 발급현황</b>에서 볼 수 있습니다.
+        앱 기록은 이 기기(브라우저) 기준이라, 다른 기기·다른 앱에서 같은 키를 쓰면 실제 사용량이 더 많을 수 있습니다.
+        매월 1일에 자동으로 0부터 다시 셉니다.
       </div>
     </div>
   </div>
 
   <script>
     // ==== ITS 인증키는 저장소에 넣지 않습니다. 이 기기 localStorage에만 보관합니다. ====
+    window.__appVersion = "2026-12-05.7"; // 클로드 #99 6항목 + 한도 패널
     const KEY_STORE = "mokpoItsApiKey";
-    const EVENT_MONTHLY_LIMIT = 3000;
-    const EVENT_INTERVAL_MS = 2 * 60 * 1000;
+    const QUOTA_STORE = "mokpoItsQuota";
+    const EVENT_DAILY_STORE = "mokpoItsEventDaily";
+
+    const ITS_MONTHLY_LIMIT = 3000;            // 국가교통정보센터 월 호출 한도 (목록+돌발 합산)
+    const ITS_QUOTA_RESERVE = 250;             // 목록·수동 새로고침 몫으로 남겨 두는 여유
+    const ITS_LIST_CACHE_MS = 10 * 60 * 1000;  // 카메라 목록 캐시 10분
+    const EVENT_INTERVAL_MS = 10 * 60 * 1000;  // 돌발상황 자동 조회 간격 (화면이 보일 때만)
+    const EVENT_DAILY_LIMIT = 30;              // 돌발 자동 조회 하루 최대 (1회 2콜)
+    const MAX_RECONNECT = 3;                   // 스트림 자동 재연결 최대 횟수
+    const RECONNECT_DELAYS = [3000, 8000, 20000]; // 재시도 간격(점점 길게)
+    const KEY_MIN_LEN = 16;
 
     let API_KEY = "";
 
+    /* ---------- localStorage helpers ---------- */
+    function lsGet(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : JSON.parse(v);
+      } catch (e) { return fallback; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+
+    /* ---------- ITS 호출 한도 (목록 API + 돌발 API 합산) ---------- */
+    function quotaNow() {
+      const ym = new Date().toISOString().slice(0, 7);
+      const q = lsGet(QUOTA_STORE, null);
+      if (!q || q.ym !== ym) return { ym, n: 0, cctv: 0, event: 0, adj: 0 };
+      q.n = Number(q.n) || 0;
+      q.cctv = Number(q.cctv) || 0;     // 이전 버전 기록(n만 있음)도 그대로 읽습니다
+      q.event = Number(q.event) || 0;
+      q.adj = Number(q.adj) || 0;
+      return q;
+    }
+    function quotaLeft() {
+      return Math.max(0, ITS_MONTHLY_LIMIT - quotaNow().n);
+    }
+    function quotaBump(cost, kind) {
+      const q = quotaNow();
+      const c = cost || 1;
+      q.n += c;
+      if (kind === "cctv") q.cctv += c;
+      else if (kind === "event") q.event += c;
+      else q.adj += c;
+      lsSet(QUOTA_STORE, q);
+      refreshQuotaUi();
+      return q;
+    }
+    function quotaError(cost) {
+      const e = new Error("ITS 월 호출 한도 소진");
+      e.code = "QUOTA";
+      e.need = cost || 1;
+      return e;
+    }
+    function assertQuota(cost) {
+      const need = cost || 1;
+      if (quotaLeft() < need) throw quotaError(need);
+    }
+    function refreshQuotaUi() {
+      const el = document.getElementById("quotaText");
+      if (!el) return;
+      const q = quotaNow();
+      const left = Math.max(0, ITS_MONTHLY_LIMIT - q.n);
+      el.textContent = `ITS 호출 ${q.n.toLocaleString("ko-KR")}/${ITS_MONTHLY_LIMIT.toLocaleString("ko-KR")} (잔여 ${left.toLocaleString("ko-KR")})`;
+      const ratio = q.n / ITS_MONTHLY_LIMIT;
+      el.style.color = ratio >= 1 ? "#fca5a5" : (ratio >= 0.8 ? "#fcd34d" : "");
+      refreshQuotaPanel();
+    }
+
+    /* ---------- 한도 패널 (세부 내역 · 직접 보정 · 마이페이지) ---------- */
+    function refreshQuotaPanel() {
+      const q = quotaNow();
+      const left = Math.max(0, ITS_MONTHLY_LIMIT - q.n);
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set("quotaBig", q.n.toLocaleString("ko-KR"));
+      set("quotaLeftText", `잔여 ${left.toLocaleString("ko-KR")}건`);
+      set("quotaCctv", (q.cctv || 0).toLocaleString("ko-KR"));
+      set("quotaEvent", (q.event || 0).toLocaleString("ko-KR"));
+      set("quotaMonth", q.ym.replace("-", "년 ") + "월");
+      const adj = q.adj || 0;
+      const adjRow = document.getElementById("quotaAdjRow");
+      set("quotaAdj", (adj > 0 ? "+" : "") + adj.toLocaleString("ko-KR"));
+      if (adjRow) adjRow.style.display = adj ? "flex" : "none";
+      const inp = document.getElementById("quotaFixInput");
+      if (inp && document.activeElement !== inp) inp.placeholder = `현재 ${q.n}`;
+    }
+
+    function openQuotaModal() {
+      refreshQuotaPanel();
+      const m = document.getElementById("quotaModal");
+      if (m) m.className = "modal-backdrop show";
+    }
+
+    function closeQuotaModal() {
+      const m = document.getElementById("quotaModal");
+      if (m) m.className = "modal-backdrop";
+    }
+
+    // its.go.kr 마이페이지에서 본 실제 사용량으로 이 기기 기록을 맞춥니다.
+    function applyQuotaFix() {
+      const inp = document.getElementById("quotaFixInput");
+      const st = document.getElementById("quotaFixStatus");
+      const raw = ((inp && inp.value) || "").replace(/[^0-9]/g, "");
+      if (!raw) {
+        if (st) { st.className = "key-status err"; st.textContent = "숫자를 입력해 주세요."; }
+        return;
+      }
+      let v = parseInt(raw, 10);
+      if (!isFinite(v)) v = 0;
+      const clamped = Math.max(0, Math.min(ITS_MONTHLY_LIMIT, v));
+      const q = quotaNow();
+      q.n = clamped;
+      q.adj = clamped - ((q.cctv || 0) + (q.event || 0)); // 기록과의 차이는 보정치로 남깁니다
+      lsSet(QUOTA_STORE, q);
+      if (inp) inp.value = "";
+      refreshQuotaUi();
+      if (st) {
+        st.className = "key-status ok";
+        st.textContent = v > ITS_MONTHLY_LIMIT || v < 0
+          ? `0~${ITS_MONTHLY_LIMIT.toLocaleString("ko-KR")} 사이 값이라 ${clamped.toLocaleString("ko-KR")}건으로 맞췄습니다.`
+          : `이번 달 사용량을 ${clamped.toLocaleString("ko-KR")}건으로 맞췄습니다.`;
+      }
+      if (hasKey() && quotaLeft() > ITS_QUOTA_RESERVE) scheduleEventLoop(EVENT_INTERVAL_MS);
+    }
+
+    function openItsMyPage() {
+      try { window.open("https://www.its.go.kr", "_blank", "noopener"); } catch (e) {}
+    }
+
+    /* ---------- 돌발 자동 조회 하루 횟수 ---------- */
+    function eventDailyNow() {
+      const today = new Date().toISOString().slice(0, 10);
+      const d = lsGet(EVENT_DAILY_STORE, null);
+      if (!d || d.date !== today) return { date: today, n: 0 };
+      return d;
+    }
+    function eventDailyBump() {
+      const d = eventDailyNow();
+      d.n += 1;
+      lsSet(EVENT_DAILY_STORE, d);
+      return d;
+    }
+
+    /* ---------- 인증키 ---------- */
     function loadStoredKey() {
       try {
         const v = (localStorage.getItem(KEY_STORE) || "").trim();
@@ -499,26 +755,38 @@
       return k.slice(0, 4) + "…" + k.slice(-4);
     }
 
-    // URL 해시(#key=...) 또는 쿼리(?key=...)로 넘어온 키를 저장하고 주소창에서 지웁니다.
+    // URL 해시(#key=...)로 넘어온 키만 인식합니다.
+    // ?key= 쿼리는 서버 로그에 남을 수 있어 쓰지 않고, 주소창에서 지우기만 합니다.
     function consumeKeyFromUrl() {
       let candidate = "";
+      let needClean = false;
       try {
-        const h = location.hash || "";
-        if (h.indexOf("key=") >= 0) {
-          candidate = decodeURIComponent(h.replace(/^#/, "").split("key=")[1].split("&")[0] || "").trim();
+        const rawHash = (location.hash || "").replace(/^#/, "");
+        if (rawHash.indexOf("key=") >= 0) {
+          rawHash.split("&").forEach((part) => {
+            if (candidate) return;
+            const i = part.indexOf("key=");
+            if (i >= 0) candidate = decodeURIComponent(part.slice(i + 4) || "").trim();
+          });
+          needClean = true;
         }
-        if (!candidate && location.search.indexOf("key=") >= 0) {
-          candidate = (new URLSearchParams(location.search).get("key") || "").trim();
-        }
+        if (/[?&]key=/.test(location.search || "")) needClean = true; // ?key= 는 무시
       } catch (e) { return false; }
-      if (!candidate) return false;
+
+      if (needClean) {
+        try {
+          const u = new URL(location.href);
+          u.hash = "";
+          if (u.searchParams.has("key")) u.searchParams.delete("key");
+          history.replaceState(null, "", u.pathname + (u.search || ""));
+        } catch (e) {
+          try { history.replaceState(null, "", location.pathname); } catch (e2) {}
+        }
+      }
+
+      if (!candidate || candidate.length < KEY_MIN_LEN) return false;
       API_KEY = candidate;
       try { localStorage.setItem(KEY_STORE, candidate); } catch (e) {}
-      try {
-        history.replaceState(null, "", location.pathname + location.search.replace(/([?&])key=[^&]*/, "$1").replace(/[?&]$/, ""));
-      } catch (e) {
-        try { location.hash = ""; } catch (e2) {}
-      }
       return true;
     }
 
@@ -599,6 +867,7 @@
       setTimeout(() => {
         closeKeyModal();
         if (currentTab !== "city") refreshCurrentTab(true);
+        scheduleEventLoop(2000);
       }, 700);
     }
 
@@ -609,6 +878,7 @@
       allLoadedCams.ex = null;
       lastItsFetchAt.its = 0;
       lastItsFetchAt.ex = 0;
+      stopEventLoop();
       refreshKeyUi();
       openKeyModalFresh();
       if (currentTab !== "city") refreshCurrentTab(true);
@@ -657,8 +927,17 @@
     let colMode = "auto"; // auto | 1 | 2
     let autoReconnect = true;
     let soundOn = true;
+
     let hlsInstances = {};
+    let nativeStreams = {};
+    let reconnectState = {};
+    let streamObserver = null;
     let activeCams = [];
+    let cardEls = [];
+    let noResultEl = null;
+    let filterTimer = null;
+    let listFetching = { its: null, ex: null };
+
     let allLoadedCams = {
       city: MOKPO_CITY_CAMS,
       its: null,
@@ -683,61 +962,52 @@
       return (raw || "").replace(/^\d+\.\s*/, "").trim();
     }
 
-    function lsGet(key, fallback) {
-      try {
-        const v = localStorage.getItem(key);
-        return v === null ? fallback : JSON.parse(v);
-      } catch (e) { return fallback; }
-    }
-    function lsSet(key, value) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
-    }
-
-    function quotaNow() {
-      const ym = new Date().toISOString().slice(0, 7);
-      const q = lsGet("mokpoItsQuota", null);
-      if (!q || q.ym !== ym) return { ym, n: 0 };
-      return q;
-    }
-    function quotaBump() {
-      const q = quotaNow();
-      q.n += 1;
-      lsSet("mokpoItsQuota", q);
-      return q;
-    }
-
     async function fetchItsCams(type, force) {
       if (!hasKey()) throw keyMissingError();
       const now = Date.now();
-      if (!force && allLoadedCams[type] && (now - lastItsFetchAt[type] < 9 * 60 * 1000)) {
+      // 10분 캐시를 먼저 사용합니다. (강제 새로고침이 아니면 API를 부르지 않음)
+      if (!force && allLoadedCams[type] && (now - lastItsFetchAt[type] < ITS_LIST_CACHE_MS)) {
         return allLoadedCams[type];
       }
+      // 같은 목록을 동시에 여러 번 받아오지 않도록 진행 중인 요청을 공유합니다.
+      if (listFetching[type]) return listFetching[type];
+
       const box = type === "ex" ? BBOX_EX : BBOX_ITS;
       const url = `https://openapi.its.go.kr:9443/cctvInfo?apiKey=${encodeURIComponent(API_KEY)}&type=${type}&cctvType=4` +
         `&minX=${box.minX}&maxX=${box.maxX}&minY=${box.minY}&maxY=${box.maxY}&getType=json`;
 
-      quotaBump();
-      const data = await fetchJsonWithTimeout(url, 20000);
-      const raw = (data && data.response && Array.isArray(data.response.data)) ? data.response.data : [];
+      const job = (async () => {
+        assertQuota(1);   // 목록 API도 월 3,000건 한도에 포함해 먼저 확인
+        quotaBump(1, "cctv");
+        const data = await fetchJsonWithTimeout(url, 20000);
+        const raw = (data && data.response && Array.isArray(data.response.data)) ? data.response.data : [];
 
-      const seenUrl = new Set();
-      const cleaned = raw.filter((c) => {
-        if (!c.cctvurl || seenUrl.has(c.cctvurl)) return false;
-        seenUrl.add(c.cctvurl);
-        return true;
-      }).map((c, idx) => ({
-        id: `${type}-${idx}`,
-        displayName: cleanName(c.cctvname),
-        source: type,
-        badge: type === "ex" ? "고속도로" : "국도",
-        cctvurl: c.cctvurl,
-        lat: parseFloat(c.coordy) || 0,
-        lon: parseFloat(c.coordx) || 0
-      })).sort((a, b) => a.lat - b.lat);
+        const seenUrl = new Set();
+        const cleaned = raw.filter((c) => {
+          if (!c.cctvurl || seenUrl.has(c.cctvurl)) return false;
+          seenUrl.add(c.cctvurl);
+          return true;
+        }).map((c, idx) => ({
+          id: `${type}-${idx}`,
+          displayName: cleanName(c.cctvname),
+          source: type,
+          badge: type === "ex" ? "고속도로" : "국도",
+          cctvurl: c.cctvurl,
+          lat: parseFloat(c.coordy) || 0,
+          lon: parseFloat(c.coordx) || 0
+        })).sort((a, b) => a.lat - b.lat);
 
-      allLoadedCams[type] = cleaned;
-      lastItsFetchAt[type] = now;
-      return cleaned;
+        allLoadedCams[type] = cleaned;
+        lastItsFetchAt[type] = Date.now();
+        return cleaned;
+      })();
+
+      listFetching[type] = job;
+      try {
+        return await job;
+      } finally {
+        listFetching[type] = null;
+      }
     }
 
     async function switchTab(tab) {
@@ -758,6 +1028,7 @@
         } else if (currentTab === "its") {
           if (!hasKey()) {
             status.textContent = "국도 CCTV는 ITS 인증키가 필요합니다 — 🔑 키 설정을 눌러 주세요.";
+            renderNotice("ITS 인증키가 필요합니다");
             openKeyModal(true);
             return;
           }
@@ -767,6 +1038,7 @@
         } else if (currentTab === "ex") {
           if (!hasKey()) {
             status.textContent = "고속도로 CCTV는 ITS 인증키가 필요합니다 — 🔑 키 설정을 눌러 주세요.";
+            renderNotice("ITS 인증키가 필요합니다");
             openKeyModal(true);
             return;
           }
@@ -775,10 +1047,10 @@
           status.textContent = `고속도로 ${list.length}곳 연결됨`;
         } else if (currentTab === "all") {
           if (!hasKey()) {
+            // 키가 없어도 시내 교차로는 바로 보여 주고, 키 팝업은 띄우지 않습니다.
             list = [...MOKPO_CITY_CAMS];
-            status.textContent = `시내 ${list.length}곳 표시 중 — 국도·고속도로는 ITS 인증키가 필요합니다`;
-            renderFiltered(list);
-            openKeyModal(true);
+            status.textContent = `시내 ${list.length}곳 표시 중 — 국도·고속도로는 🔑 키 설정에서 키를 넣으면 보입니다`;
+            renderGrid(list);
             return;
           }
           status.textContent = "시내 + 국도 + 고속도로 전체 불러오는 중...";
@@ -796,30 +1068,69 @@
           openKeyModal(true);
           return;
         }
+        if (err && err.code === "QUOTA") {
+          const q = quotaNow();
+          status.textContent = `이번 달 ITS 호출 한도(${ITS_MONTHLY_LIMIT.toLocaleString("ko-KR")}건)를 다 썼습니다 (${q.n.toLocaleString("ko-KR")}건). 다음 달 1일에 다시 채워지고, 시내 교차로 9곳은 계속 볼 수 있습니다.`;
+          if (currentTab === "all") renderGrid([...MOKPO_CITY_CAMS]);
+          else if (currentTab !== "city") renderNotice("ITS 월 호출 한도 소진");
+          return;
+        }
         const msg = `불러오기 실패 (${err.message}) — 시내 교차로는 위 탭에서 바로 시청됩니다.`;
         status.textContent = msg;
         if (currentTab === "all") {
-          renderFiltered([...MOKPO_CITY_CAMS]);
+          renderGrid([...MOKPO_CITY_CAMS]);
         } else if (currentTab !== "city") {
           renderNotice(err.message);
         }
       }
     }
 
+    /* ---------- 검색: 카드 재생성 없이 숨김만 (재생 끊김 방지) ---------- */
     function applyFilter() {
-      let base = [];
-      if (currentTab === "city") base = MOKPO_CITY_CAMS;
-      else if (currentTab === "its") base = allLoadedCams.its || [];
-      else if (currentTab === "ex") base = allLoadedCams.ex || [];
-      else base = [...MOKPO_CITY_CAMS, ...(allLoadedCams.its || []), ...(allLoadedCams.ex || [])];
-      renderFiltered(base);
+      if (filterTimer) clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => { filterTimer = null; applyFilterView(); }, 180);
+    }
+
+    function applyFilterView() {
+      const input = document.getElementById("searchInput");
+      const q = ((input && input.value) || "").trim().toLowerCase();
+      let shown = 0;
+      activeCams.forEach((cam, idx) => {
+        const card = document.getElementById(`card-${idx}`);
+        if (!card) return;
+        const text = card.dataset.search || "";
+        const hit = !q || text.indexOf(q) >= 0;
+        card.style.display = hit ? "" : "none";
+        if (hit) {
+          shown += 1;
+          if (isInViewport(card)) ensureStream(idx);
+        } else {
+          pauseStream(idx, "검색에서 숨김");
+        }
+      });
+      if (noResultEl) {
+        noResultEl.style.display = shown === 0 ? "" : "none";
+        noResultEl.textContent = q ? `"${q}" 검색 결과가 없습니다.` : "표시할 CCTV가 없습니다.";
+      }
+    }
+
+    function isInViewport(el) {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      const h = window.innerHeight || document.documentElement.clientHeight || 0;
+      return r.width > 0 && r.height > 0 && r.bottom > -80 && r.top < h + 80;
+    }
+
+    function renderFiltered(list) {
+      renderGrid(list);
     }
 
     function renderNotice(msg) {
-      const grid = document.getElementById("grid");
-      Object.values(hlsInstances).forEach((h) => { try { h.destroy(); } catch (e) {} });
-      hlsInstances = {};
+      destroyAllStreams();
       activeCams = [];
+      cardEls = [];
+      noResultEl = null;
+      const grid = document.getElementById("grid");
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:26px 16px;color:var(--muted);font-size:12.5px;line-height:1.6;">
         ITS 서버에서 목록을 받지 못했습니다.<br />(${esc(msg)})<br /><br />
         <button onclick="refreshCurrentTab(true)" style="margin-top:2px;">다시 시도</button>
@@ -827,28 +1138,25 @@
       </div>`;
     }
 
-    function renderFiltered(list) {
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-      const filtered = q ? list.filter((c) => c.displayName.toLowerCase().includes(q) || c.badge.includes(q)) : list;
-      renderGrid(filtered);
-    }
-
     function renderGrid(cams) {
+      destroyAllStreams();
       const grid = document.getElementById("grid");
-      Object.values(hlsInstances).forEach((h) => { try { h.destroy(); } catch (e) {} });
-      hlsInstances = {};
       grid.innerHTML = "";
-      activeCams = cams;
+      activeCams = cams || [];
+      cardEls = [];
 
-      if (!cams.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--muted);font-size:13px;">표시할 CCTV가 없습니다.</div>`;
-        return;
-      }
+      noResultEl = document.createElement("div");
+      noResultEl.className = "no-result";
+      noResultEl.style.display = "none";
+      noResultEl.textContent = "표시할 CCTV가 없습니다.";
+      grid.appendChild(noResultEl);
 
-      cams.forEach((cam, idx) => {
+      activeCams.forEach((cam, idx) => {
         const card = document.createElement("div");
         card.className = "cam-card";
         card.id = `card-${idx}`;
+        card.dataset.idx = String(idx);
+        card.dataset.search = `${cam.displayName} ${cam.badge} ${cam.source}`.toLowerCase();
         card.innerHTML = `
           <div class="cam-head">
             <div class="left">
@@ -867,8 +1175,46 @@
           </div>
         `;
         grid.appendChild(card);
-        attachStream(idx, cam.cctvurl);
+        cardEls[idx] = card;
       });
+
+      setupStreamObserver();
+      applyFilterView();
+    }
+
+    /* ---------- 화면에 보이는 카메라만 재생 (IntersectionObserver) ---------- */
+    function setupStreamObserver() {
+      if (streamObserver) { try { streamObserver.disconnect(); } catch (e) {} streamObserver = null; }
+      if (!("IntersectionObserver" in window)) {
+        // 옵저버가 없는 브라우저는 화면에 걸친 카드만 바로 붙입니다.
+        activeCams.forEach((cam, idx) => {
+          if (isInViewport(document.getElementById(`card-${idx}`))) ensureStream(idx);
+        });
+        return;
+      }
+      streamObserver = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          const idx = Number(en.target.dataset.idx);
+          if (!Number.isFinite(idx)) return;
+          if (en.isIntersecting) ensureStream(idx);
+          else pauseStream(idx, "화면 밖 — 스크롤하면 다시 재생");
+        });
+      }, { root: null, rootMargin: "100px 0px", threshold: 0 });
+      activeCams.forEach((cam, idx) => {
+        const card = document.getElementById(`card-${idx}`);
+        if (card) streamObserver.observe(card);
+      });
+    }
+
+    function ensureStream(idx) {
+      const cam = activeCams[idx];
+      if (!cam) return;
+      if (!hlsInstances[idx] && !nativeStreams[idx]) {
+        attachStream(idx, { reset: true });
+        return;
+      }
+      const video = document.getElementById(`vid-${idx}`);
+      if (video && video.paused) { video.play().catch(() => {}); }
     }
 
     function setCardState(idx, state, text) {
@@ -884,13 +1230,32 @@
       }
     }
 
-    function attachStream(idx, url) {
+    function destroyHls(idx) {
+      const h = hlsInstances[idx];
+      if (h) { try { h.destroy(); } catch (e) {} }
+      delete hlsInstances[idx];
+      delete nativeStreams[idx];
+    }
+
+    function clearReconnect(idx) {
+      const st = reconnectState[idx];
+      if (st && st.timer) { try { clearTimeout(st.timer); } catch (e) {} }
+      reconnectState[idx] = { tries: 0, timer: null };
+    }
+
+    function attachStream(idx, opts) {
+      const cam = activeCams[idx];
       const video = document.getElementById(`vid-${idx}`);
-      if (!video || !url) return;
-      if (hlsInstances[idx]) {
-        try { hlsInstances[idx].destroy(); } catch (e) {}
-        delete hlsInstances[idx];
-      }
+      if (!cam || !video || !cam.cctvurl) return;
+      if (opts && opts.reset) clearReconnect(idx);
+      destroyHls(idx);
+
+      video.onplaying = () => setCardState(idx, "ok");
+      video.onwaiting = () => setCardState(idx, "warn", "버퍼링 중...");
+      video.onerror = () => {
+        setCardState(idx, "err", "영상 오류");
+        scheduleReconnect(idx);
+      };
 
       if (window.Hls && Hls.isSupported()) {
         const hls = new Hls({
@@ -900,49 +1265,127 @@
           levelLoadingTimeOut: 12000,
           fragLoadingTimeOut: 12000
         });
-        hls.loadSource(url);
+        hls.loadSource(cam.cctvurl);
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           video.play().catch(() => {});
         });
         hls.on(Hls.Events.ERROR, (ev, data) => {
-          if (data.fatal) {
-            setCardState(idx, "err", "연결 끊김 · 재시도 중");
-            if (autoReconnect) {
-              setTimeout(() => {
-                if (activeCams[idx]) reloadSingle(idx);
-              }, 3000);
-            }
-          }
+          if (!data || !data.fatal) return;
+          if (hlsInstances[idx] !== hls) return; // 이미 교체된 인스턴스의 늦은 오류는 무시
+          setCardState(idx, "err", "연결 끊김");
+          scheduleReconnect(idx);
         });
         hlsInstances[idx] = hls;
       } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = url;
+        nativeStreams[idx] = true;
+        video.src = cam.cctvurl;
         video.play().catch(() => {});
       } else {
         setCardState(idx, "err", "브라우저 미지원 (크롬/삼성인터넷 권장)");
       }
-
-      video.onplaying = () => setCardState(idx, "ok");
-      video.onwaiting = () => setCardState(idx, "warn", "버퍼링 중...");
-      video.onerror = () => setCardState(idx, "err", "영상 오류");
     }
 
-    async function reloadSingle(idx) {
+    // 화면 밖으로 나가면 스트림을 해제해 발열·데이터를 아낍니다.
+    function pauseStream(idx, reason) {
+      const had = !!hlsInstances[idx] || !!nativeStreams[idx];
+      clearReconnect(idx);
+      destroyHls(idx);
+      const video = document.getElementById(`vid-${idx}`);
+      if (video) {
+        video.onplaying = null;
+        video.onwaiting = null;
+        video.onerror = null;
+        try { video.pause(); } catch (e) {}
+        if (video.getAttribute("src")) {
+          video.removeAttribute("src");
+          try { video.load(); } catch (e) {}
+        }
+      }
+      if (activeCams[idx] && (had || reason === "검색에서 숨김")) {
+        setCardState(idx, "warn", reason || "화면 밖 — 스크롤하면 다시 재생");
+      }
+    }
+
+    function destroyAllStreams() {
+      if (streamObserver) { try { streamObserver.disconnect(); } catch (e) {} streamObserver = null; }
+      Object.keys(hlsInstances).forEach((k) => destroyHls(Number(k)));
+      Object.keys(nativeStreams).forEach((k) => { try { delete nativeStreams[k]; } catch (e) {} });
+      Object.keys(reconnectState).forEach((k) => {
+        const st = reconnectState[k];
+        if (st && st.timer) { try { clearTimeout(st.timer); } catch (e) {} }
+      });
+      reconnectState = {};
+      activeCams.forEach((cam, idx) => {
+        const video = document.getElementById(`vid-${idx}`);
+        if (!video) return;
+        video.onplaying = null;
+        video.onwaiting = null;
+        video.onerror = null;
+        try { video.pause(); } catch (e) {}
+      });
+    }
+
+    // 자동 재연결: 최대 3회, 간격을 늘려 가며 (무한 재시도 금지)
+    function scheduleReconnect(idx) {
+      if (!autoReconnect) return;
       const cam = activeCams[idx];
       if (!cam) return;
-      setCardState(idx, "warn", "재연결 중...");
-      if (cam.source === "city") {
-        attachStream(idx, cam.cctvurl);
-      } else {
-        if (!hasKey()) { openKeyModal(true); return; }
-        try {
-          const fresh = await fetchItsCams(cam.source, true);
-          const match = fresh.find((f) => f.displayName === cam.displayName);
-          if (match) cam.cctvurl = match.cctvurl;
-        } catch (e) {}
-        attachStream(idx, cam.cctvurl);
+      const card = document.getElementById(`card-${idx}`);
+      if (card && card.style.display === "none") return;
+      if (card && !isInViewport(card)) return;  // 화면 밖이면 재연결을 예약하지 않음
+
+      const st = reconnectState[idx] || (reconnectState[idx] = { tries: 0, timer: null });
+      if (st.timer) return; // 이미 예약됨
+      if (st.tries >= MAX_RECONNECT) {
+        setCardState(idx, "err", `자동 재연결 ${MAX_RECONNECT}회 실패 · '재연결'을 눌러 주세요`);
+        return;
       }
+      const delay = RECONNECT_DELAYS[Math.min(st.tries, RECONNECT_DELAYS.length - 1)];
+      st.tries += 1;
+      setCardState(idx, "err", `연결 끊김 · ${Math.round(delay / 1000)}초 후 재시도 (${st.tries}/${MAX_RECONNECT})`);
+      st.timer = setTimeout(() => {
+        st.timer = null;
+        reloadSingle(idx, { auto: true, keepTries: true });
+      }, delay);
+    }
+
+    async function reloadSingle(idx, opts) {
+      const cam = activeCams[idx];
+      if (!cam) return;
+      const o = opts || {};
+      if (!o.keepTries) clearReconnect(idx);
+      const card = document.getElementById(`card-${idx}`);
+      if (card && card.style.display === "none") return;
+      if (card && !isInViewport(card)) {
+        setCardState(idx, "warn", "화면 밖 — 스크롤하면 다시 재생");
+        return;
+      }
+      setCardState(idx, "warn", "재연결 중...");
+
+      if (cam.source === "city") {
+        attachStream(idx, { reset: false });
+        return;
+      }
+      if (!hasKey()) {
+        if (!o.auto) openKeyModal(true);
+        return;
+      }
+
+      // 자동 재연결은 저장된 주소로만 다시 붙습니다 (목록 API 재호출 없음).
+      // 수동 재연결만 10분 캐시를 확인하고, 캐시가 지났으면 한도 안에서 1회 갱신합니다.
+      if (!o.auto) {
+        try {
+          const fresh = await fetchItsCams(cam.source, false);
+          const match = fresh.find((f) => f.displayName === cam.displayName);
+          if (match && match.cctvurl) cam.cctvurl = match.cctvurl;
+        } catch (e) {
+          if (e && e.code === "QUOTA") {
+            setCardState(idx, "warn", "월 한도 소진 · 저장된 주소로 재시도");
+          }
+        }
+      }
+      attachStream(idx, { reset: false });
     }
 
     function toggleExpand(idx) {
@@ -966,6 +1409,7 @@
         grid.className = "grid";
         btn.textContent = "보기: 자동";
       }
+      applyFilterView();
     }
 
     function toggleAuto() {
@@ -1000,29 +1444,37 @@
       const box = type === "ex" ? BBOX_EX : BBOX_ITS;
       const url = `https://openapi.its.go.kr:9443/eventInfo?apiKey=${encodeURIComponent(API_KEY)}&type=${type}&eventType=all` +
         `&minX=${box.minX}&maxX=${box.maxX}&minY=${box.minY}&maxY=${box.maxY}&getType=json`;
-      quotaBump();
+      assertQuota(1);
+      quotaBump(1, "event");
       const data = await fetchJsonWithTimeout(url, 20000);
       const body = (data && (data.body || (data.response && data.response.body))) || {};
       const items = (body.items && (body.items.item || body.items)) || (data.response && data.response.data) || [];
       return Array.isArray(items) ? items : (items ? [items] : []);
     }
 
-    async function checkEventsNow() {
+    async function checkEventsNow(opts) {
+      const auto = !!(opts && opts.auto);
       if (eventBusy) return;
-      if (!hasKey()) {
-        document.getElementById("eventStatus").textContent = "ITS 인증키 필요";
-        openKeyModal(true);
-        return;
-      }
-      const q = quotaNow();
-      if (q.n >= EVENT_MONTHLY_LIMIT - 10) {
-        document.getElementById("eventStatus").textContent = `월 호출 한도 근접 (${q.n}/${EVENT_MONTHLY_LIMIT})`;
-        return;
-      }
-      eventBusy = true;
       const status = document.getElementById("eventStatus");
+      if (!hasKey()) {
+        if (!auto) { status.textContent = "ITS 인증키 필요"; openKeyModal(true); }
+        return;
+      }
+      if (quotaLeft() <= ITS_QUOTA_RESERVE) {
+        const q = quotaNow();
+        status.textContent = `월 한도 여유 없음 (${q.n.toLocaleString("ko-KR")}/${ITS_MONTHLY_LIMIT.toLocaleString("ko-KR")}) · 자동 조회 중지`;
+        stopEventLoop();
+        return;
+      }
+      if (auto && eventDailyNow().n >= EVENT_DAILY_LIMIT) {
+        status.textContent = `돌발 자동확인 오늘 ${EVENT_DAILY_LIMIT}회 마침 · '돌발확인'으로 직접 조회`;
+        return;
+      }
+
+      eventBusy = true;
       status.textContent = "돌발상황 확인 중...";
       try {
+        if (auto) eventDailyBump();
         const [exRaw, itsRaw] = await Promise.all([fetchEventsFor("ex"), fetchEventsFor("its")]);
         const merged = [...exRaw, ...itsRaw];
         const map = new Map();
@@ -1035,14 +1487,48 @@
           const key = `${type}|${road}|${msg}|${ev.startDate || ""}`;
           if (!map.has(key)) map.set(key, { key, type, msg, road, dir: ev.roadDrcType || "", lanes: ev.lanesBlocked || "" });
         });
-        const list = Array.from(map.values());
-        renderEvents(list);
+        renderEvents(Array.from(map.values()));
       } catch (e) {
-        status.textContent = "돌발조회 대기 (시내 탭 시청 영향 없음)";
+        if (e && e.code === "QUOTA") {
+          const q = quotaNow();
+          status.textContent = `월 호출 한도 소진 (${q.n.toLocaleString("ko-KR")}/${ITS_MONTHLY_LIMIT.toLocaleString("ko-KR")}) · 자동 조회 중지`;
+          stopEventLoop();
+        } else {
+          status.textContent = "돌발조회 대기 (시내 탭 시청 영향 없음)";
+        }
       } finally {
         eventBusy = false;
       }
     }
+
+    /* ---------- 돌발상황 자동 조회 타이머 (화면이 보일 때만) ---------- */
+    function stopEventLoop() {
+      if (eventTimer) { try { clearTimeout(eventTimer); } catch (e) {} eventTimer = null; }
+    }
+
+    function scheduleEventLoop(delay) {
+      stopEventLoop();
+      if (!hasKey()) return;
+      if (document.visibilityState !== "visible") return;   // 백그라운드·숨김에서는 정지
+      if (quotaLeft() <= ITS_QUOTA_RESERVE) return;
+      const wait = (typeof delay === "number" && delay >= 0) ? delay : EVENT_INTERVAL_MS;
+      eventTimer = setTimeout(async () => {
+        eventTimer = null;
+        if (document.visibilityState !== "visible") return; // 숨겨졌으면 여기서 멈춤 (복귀 시 재시작)
+        try { await checkEventsNow({ auto: true }); } catch (e) {}
+        scheduleEventLoop(EVENT_INTERVAL_MS);
+      }, wait);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        scheduleEventLoop(EVENT_INTERVAL_MS);
+        if (activeCams.length) applyFilterView();  // 보이는 카드부터 다시 붙임
+      } else {
+        stopEventLoop();
+        activeCams.forEach((cam, idx) => pauseStream(idx, "화면 꺼짐 — 다시 보면 재생"));
+      }
+    });
 
     function renderEvents(list) {
       const banner = document.getElementById("eventBanner");
@@ -1110,14 +1596,21 @@
       });
     }
 
-    // 초기 실행: URL 키 반영 → 시내 9곳 즉시 시작 (API 호출 0건)
+    // 초기 실행: URL 키 반영 → 시내 9곳 즉시 시작 (API 호출 0건, 키 팝업 없음)
     API_KEY = loadStoredKey();
     consumeKeyFromUrl();
     refreshKeyUi();
-    refreshCurrentTab(false).then(() => {
-      if (!hasKey()) {
-        setTimeout(() => openKeyModal(true), 600);
-      }
+    refreshQuotaUi();
+    refreshCurrentTab(false);
+    // 돌발상황 자동 조회는 화면이 보일 때만, 키가 있을 때만 돕니다.
+    if (hasKey()) scheduleEventLoop(3000);
+
+    // 앱을 켜 둔 채 #key= 링크로 들어온 경우에도 키를 받아들입니다.
+    window.addEventListener("hashchange", () => {
+      if (!consumeKeyFromUrl()) return;
+      refreshKeyUi();
+      if (currentTab !== "city") refreshCurrentTab(true);
+      scheduleEventLoop(2000);
     });
   </script>
 </body>
