@@ -1,17 +1,17 @@
 /* 홍재보님 목포 CCTV — 서비스워커
    껍데기(HTML/아이콘/매니페스트)만 캐시하고, 영상·ITS API·hls.js 같은 외부 요청은 그대로 통과시킵니다.
    부모 앱(/mokpo-cctv/sw.js)과 캐시를 섞지 않도록 이름을 따로 씁니다. */
-const CACHE = "mokpo-cctv-hjb-v1";
+const CACHE = "mokpo-cctv-hjb-v2";
 const ASSETS = [
   "./",
   "index.html",
   "manifest.json",
-  "icon-192.png",
-  "icon-512.png",
-  "icon-maskable-512.png",
-  "apple-touch-icon.png",
-  "favicon-32.png",
-  "favicon-16.png"
+  "icon-192.png?v=4",
+  "icon-512.png?v=4",
+  "icon-maskable-512.png?v=4",
+  "apple-touch-icon.png?v=4",
+  "favicon-32.png?v=4",
+  "favicon-16.png?v=4"
 ];
 
 self.addEventListener("install", (event) => {
