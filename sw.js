@@ -1,6 +1,6 @@
 /* 목포 전지역 CCTV — 서비스워커
    껍데기(HTML/아이콘/매니페스트)만 캐시하고, 영상·ITS API·hls.js 같은 외부 요청은 그대로 통과시킵니다. */
-const CACHE = "mokpo-cctv-v5";
+const CACHE = "mokpo-cctv-v6";
 const ASSETS = [
   "./",
   "index.html",
@@ -24,7 +24,10 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // 이 앱(mokpo-cctv-v...)의 옛 캐시만 지웁니다. hjb/·다른 앱 캐시는 건드리지 않습니다.
+      .then((keys) => Promise.all(
+        keys.filter((k) => k.indexOf("mokpo-cctv-v") === 0 && k !== CACHE).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -50,7 +53,13 @@ self.addEventListener("fetch", (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          // 주소의 #key=... 조각은 캐시 키로 남기지 않습니다.
+          let cacheKey = req;
+          try {
+            const u = new URL(req.url);
+            if (u.hash) { u.hash = ""; cacheKey = new Request(u.href, { method: "GET" }); }
+          } catch (e) {}
+          caches.open(CACHE).then((c) => c.put(cacheKey, copy)).catch(() => {});
           return res;
         })
         .catch(() => caches.match(req).then((r) => r || caches.match("index.html")))
